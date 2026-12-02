@@ -115,6 +115,13 @@
 				</div>
 			</div>
 
+			<BoostBlockPeriods
+				v-if="heating && isModalVisible && id"
+				:key="id"
+				:loadpoint-id="id"
+				:periods="loadpoint?.boostBlockPeriods ?? []"
+			/>
+
 			<h6>
 				{{ $t("main.loadpointSettings.currents") }}
 			</h6>
@@ -213,6 +220,7 @@ import GenericModal from "../Helper/GenericModal.vue";
 import SmartCostLimit from "../Tariff/SmartCostLimit.vue";
 import SmartFeedInPriority from "../Tariff/SmartFeedInPriority.vue";
 import SettingsBatteryBoost from "./SettingsBatteryBoost.vue";
+import BoostBlockPeriods from "./BoostBlockPeriods.vue";
 import OptimizerAuto from "../MaterialIcon/OptimizerAuto.vue";
 import SolarShareSlider from "./SolarShareSlider.vue";
 import { defineComponent, type PropType } from "vue";
@@ -249,6 +257,7 @@ export default defineComponent({
 		LoadpointSettingsBatteryBoost: SettingsBatteryBoost,
 		OptimizerAuto,
 		SolarShareSlider,
+		BoostBlockPeriods,
 	},
 	mixins: [formatter, collector],
 	props: {

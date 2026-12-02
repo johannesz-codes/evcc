@@ -207,6 +207,10 @@
         "description": "Desired charge level that should be charged regardless of surplus or price.",
         "other": "minimum charge"
     },
+    "boostBlockPeriod": {
+        "description": "A recurring time period that prevents automatic boost requests for a heating device.",
+        "other": "boost block period"
+    },
     "modeBoost": {
         "description": "Label of the Fast mode for continuous heating devices: request more power now. SG Ready mode 3.",
         "other": "boost"

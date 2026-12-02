@@ -111,3 +111,65 @@ test.describe("integrated device", async () => {
     await expect(modal.getByText("Max. Current")).toHaveCount(0);
   });
 });
+
+test("manage boost block periods", async ({ page }) => {
+  const lp = page.getByTestId("loadpoint").nth(1);
+  const settings = lp.getByTestId("loadpoint-settings-button").last();
+  const modal = page.getByTestId("loadpoint-settings-modal");
+  const form = modal.getByRole("form", { name: "Boost Block Periods" });
+  const add = form.getByRole("button", { name: "Add period" });
+  const save = form.getByRole("button", { name: "Save", exact: true });
+  const rows = form.getByRole("listitem");
+  const blocked = lp.getByRole("status").filter({ hasText: "Automatic boost blocked" });
+  const close = modal.getByRole("button", { name: "Close" });
+
+  await settings.click();
+  await expectModalVisible(modal);
+  await add.click();
+  await rows.nth(0).getByLabel("Start").fill("00:00");
+  await rows.nth(0).getByLabel("End").fill("12:00");
+  await add.click();
+  await rows.nth(1).getByLabel("Start").fill("12:00");
+  await rows.nth(1).getByLabel("End").fill("00:00");
+  await save.click();
+  await expect(save).toBeDisabled();
+  await close.click();
+  await expectModalHidden(modal);
+  await expect(blocked).toBeVisible();
+
+  await lp.getByRole("button", { name: "Boost", exact: true }).click();
+  await expect(blocked).toHaveCount(0);
+  await lp.getByRole("button", { name: "Smart", exact: true }).click();
+  await expect(blocked).toBeVisible();
+
+  await settings.click();
+  await expectModalVisible(modal);
+  await add.click();
+  const third = rows.nth(2);
+  await third.getByLabel("Days").click();
+  await third.getByLabel("Select all").uncheck();
+  await third.getByLabel("Monday", { exact: true }).check();
+  await third.getByLabel("Start").fill("07:15");
+  await third.getByRole("switch", { name: "Active" }).uncheck();
+  await save.click();
+  await expect(save).toBeDisabled();
+
+  await restart(CONFIG);
+  await page.reload();
+  await expect(blocked).toBeVisible();
+  await settings.click();
+  await expectModalVisible(modal);
+  await expect(rows).toHaveCount(3);
+  await expect(third.getByLabel("Start")).toHaveValue("07:15");
+  await expect(third.getByLabel("Days")).toHaveText("Mon");
+  await expect(third.getByRole("switch", { name: "Active" })).not.toBeChecked();
+
+  for (let i = 0; i < 3; i++) {
+    await rows.first().getByRole("button", { name: "Remove" }).click();
+  }
+  await save.click();
+  await expect(save).toBeDisabled();
+  await close.click();
+  await expectModalHidden(modal);
+  await expect(blocked).toHaveCount(0);
+});

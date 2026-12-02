@@ -1630,6 +1630,16 @@
       "onceTip": "Only for this session",
       "permanent": "stays on permanently"
     },
+    "boostBlockPeriods": {
+      "add": "Add period",
+      "blocked": "Automatic boost blocked",
+      "description": "During these periods, automatic boost requests are paused. Manual heating is still available and the device continues to follow its own controls. Times follow the evcc server’s local time.",
+      "end": "End",
+      "sameTime": "Start and end must differ.",
+      "selectWeekdays": "Select at least one weekday",
+      "start": "Start",
+      "title": "Boost Block Periods"
+    },
     "chargingPlan": {
       "active": "Active",
       "addRepeatingPlan": "Add repeating plan",

@@ -53,6 +53,10 @@
 			}}
 		</div>
 
+		<p v-if="automaticBoostBlocked" class="text-muted small mb-3" role="status">
+			{{ $t("main.boostBlockPeriods.blocked") }}
+		</p>
+
 		<div class="details d-flex align-items-start mb-2">
 			<div>
 				<div class="d-flex align-items-center">
@@ -186,6 +190,7 @@ export default defineComponent({
 		chargerStatusReason: String as PropType<CHARGER_STATUS_REASON | null>,
 		chargerFeatureIntegratedDevice: Boolean,
 		chargerFeatureHeating: Boolean,
+		automaticBoostBlocked: Boolean,
 		chargerFeatureContinuous: Boolean,
 		chargerFeatureSwitchDevice: Boolean,
 		chargerIcon: String as PropType<string | null>,

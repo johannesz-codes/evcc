@@ -1630,6 +1630,16 @@
       "onceTip": "Nur für diese Ladung",
       "permanent": "bleibt dauerhaft an"
     },
+    "boostBlockPeriods": {
+      "add": "Zeitraum hinzufügen",
+      "blocked": "Automatischer Boost gesperrt",
+      "description": "In diesen Zeiträumen pausieren automatische Boost-Anforderungen. Manuelles Heizen bleibt möglich und das Gerät folgt weiterhin seiner eigenen Regelung. Maßgeblich ist die Ortszeit des evcc-Servers.",
+      "end": "Ende",
+      "sameTime": "Start und Ende müssen sich unterscheiden.",
+      "selectWeekdays": "Mindestens einen Wochentag auswählen",
+      "start": "Start",
+      "title": "Boost-Sperrzeiten"
+    },
     "chargingPlan": {
       "active": "Aktiv",
       "addRepeatingPlan": "Wiederholenden Plan hinzufügen",
