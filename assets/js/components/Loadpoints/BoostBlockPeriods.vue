@@ -159,7 +159,7 @@ export default defineComponent({
 				start,
 				end,
 				...(weekdays && weekdays.length < ALL_WEEKDAYS.length
-					? { weekdays: weekdays.toSorted((a, b) => a - b) }
+					? { weekdays: [...weekdays].sort((a, b) => a - b) }
 					: {}),
 				...(disabled ? { disabled } : {}),
 			};
