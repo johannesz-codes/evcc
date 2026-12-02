@@ -119,6 +119,10 @@ type API interface {
 	GetMinSoc() int
 	// SetMinSoc sets the loadpoint min soc (heating: min temperature)
 	SetMinSoc(soc int)
+	// GetBoostBlockPeriods returns the automatic heating boost block periods
+	GetBoostBlockPeriods() []BoostBlockPeriod
+	// SetBoostBlockPeriods replaces the automatic heating boost block periods
+	SetBoostBlockPeriods([]BoostBlockPeriod) error
 
 	//
 	// effective values

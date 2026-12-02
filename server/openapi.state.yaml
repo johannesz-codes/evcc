@@ -490,6 +490,27 @@ components:
           type: boolean
       required:
         - action
+    BoostBlockPeriod:
+      description: A recurring local-time period that blocks automatic heating boost.
+      type: object
+      properties:
+        start:
+          description: Inclusive start in HH:MM format.
+          type: string
+        end:
+          description: Exclusive end in HH:MM format. An earlier time ends the following day.
+          type: string
+        weekdays:
+          description: Weekdays on which the period starts. 0 is Sunday, 6 is Saturday. Omit for every day.
+          type: array
+          items:
+            type: number
+        disabled:
+          description: A disabled period is saved without being applied.
+          type: boolean
+      required:
+        - start
+        - end
     Certificate:
       description: A TLS certificate key pair.
       type: object
@@ -824,6 +845,14 @@ components:
         batteryBoost:
           description: Battery boost is active. When enabled, home battery power is used for fast charging.
           type: boolean
+        automaticBoostBlocked:
+          description: A recurring period currently prevents automatic heating boost.
+          type: boolean
+        boostBlockPeriods:
+          description: Recurring periods that block automatic heating boost. Only available on heating loadpoints.
+          type: array
+          items:
+            $ref: "#/components/schemas/BoostBlockPeriod"
         chargeCurrents:
           description: Charging current per phase in A.
           type: array

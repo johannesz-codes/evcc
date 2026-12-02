@@ -36,18 +36,27 @@ func (s *ConfigSettings) get(key string) (any, error) {
 
 // TODO remove broken error handling when settings api is retired
 func (s *ConfigSettings) set(key string, val any) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	data := s.conf.Named().Other
-	data[key] = val
-	if err := s.conf.Update(data); err != nil {
+	if err := s.store(key, val); err != nil {
 		s.log.ERROR.Println(err)
 	}
 }
 
-func (s *ConfigSettings) SetJson(key string, val any) error {
-	s.set(key, val)
+func (s *ConfigSettings) store(key string, val any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	data := s.conf.Named().Other
+	data[key] = val
+
+	conf := *s.conf
+	if err := conf.Update(data); err != nil {
+		return err
+	}
+	s.conf.Data = conf.Data
 	return nil
+}
+
+func (s *ConfigSettings) SetJson(key string, val any) error {
+	return s.store(key, val)
 }
 
 func (s *ConfigSettings) Json(key string, res any) error {

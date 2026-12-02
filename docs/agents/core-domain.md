@@ -51,6 +51,14 @@ Site (orchestrator — core/site.go)
 
 Always charge (`alwaysCharge`: off/on/once) is a per-loadpoint option for smart mode: never pause, keep at least min current. `once` resets on disconnect. `pv` and `minpv` are deprecated write-only aliases for smart without/with always charge.
 
+## Heating boost block periods
+
+Heating loadpoints can define `boostBlockPeriods` in YAML or in the loadpoint settings. Edits saved through the UI replace the YAML list. Times follow the server's local clock, including daylight saving changes. The start is inclusive and the end is exclusive. An end earlier than the start falls on the next day. A weekday selects the day the period starts (Sunday is 0). Omit weekdays to apply the period every day. Skip any period marked `disabled: true`. During a spring clock change, skipped wall times do not occur. During an autumn clock change, each occurrence of a repeated wall time is evaluated.
+
+The loadpoint evaluates the earliest applicable control cycle after a boundary or settings change. It releases a boost requested by its controller through the device's ordinary `Enable(false)` operation. For SG Ready this selects Normal. A boost observed at startup during a blocked period is left to the device because the controller cannot establish who requested it. The manual Boost or On mode (`now`) overrides the periods. Grid operator dimming retains priority.
+
+The optimizer models heating as historical demand, including autonomous operation. A block period leaves that forecast intact. The controller does not treat the heating loadpoint as an automatic fast or smart-cost load during the period.
+
 ## Charge States (IEC 61851)
 
 - `A` — not connected

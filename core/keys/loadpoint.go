@@ -29,6 +29,7 @@ const (
 	DisableDelay      = "disableDelay"
 	BatteryBoost      = "batteryBoost"
 	BatteryBoostLimit = "batteryBoostLimit"
+	BoostBlockPeriods = "boostBlockPeriods"
 
 	PhasesConfigured = "phasesConfigured" // desired phase mode (0/1/3, 0 = automatic), user selection
 	PhasesActive     = "phasesActive"     // expectedly active phases, taking vehicle into account (1/2/3)
@@ -53,7 +54,8 @@ const (
 	Suggestion = "suggestion" // optimizer's advisory suggestion for the current slot
 
 	// smart charging
-	OptimizerControlled = "optimizerControlled" // optimizer decides start/stop
+	AutomaticBoostBlocked = "automaticBoostBlocked"
+	OptimizerControlled   = "optimizerControlled" // optimizer decides start/stop
 
 	SmartCostActive    = "smartCostActive"    // smart cost active
 	SmartCostLimit     = "smartCostLimit"     // smart cost limit, fast charge when costs are below

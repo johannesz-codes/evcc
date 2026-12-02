@@ -116,6 +116,19 @@ loadpoints:
     meter: charge # external charge meter (if charger has no meter included). NOT grid or pv meter.
     mode: "off" # default charge mode to apply when vehicle is disconnected; use "off" to disable by default if charger is publicly available
 
+    # Heating loadpoints can pause automatic boost requests (including minimum temperature and smart prices).
+    # Manual boost remains available and autonomous operation continues.
+    # Times follow the evcc server's local clock. Start is inclusive and end is exclusive.
+    # An earlier end is on the following day. Weekdays apply to the start, 0=Sunday, 6=Saturday.
+    # Omit weekdays for every day. Add disabled: true to keep an inactive period.
+    # Settings saved under Heating in the loadpoint UI override this YAML list, even when saved empty.
+    # boostBlockPeriods:
+    #   - start: "06:00"
+    #     end: "09:00"
+    #     weekdays: [1, 2, 3, 4, 5]
+    #   - start: "22:00"
+    #     end: "01:00"
+
     # remaining settings are experts-only and best left at default values
     priority: 0 # relative priority for concurrent charging in smart mode with multiple loadpoints (higher values have higher priority)
     soc:

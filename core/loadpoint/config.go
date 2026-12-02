@@ -39,6 +39,8 @@ type DynamicConfig struct {
 	LimitSoc                 int       `json:"limitSoc"`
 	MinSoc                   int       `json:"minSoc"`
 
+	BoostBlockPeriods []BoostBlockPeriod `json:"boostBlockPeriods,omitempty"`
+
 	PlanStrategy api.PlanStrategy `json:"planStrategy"`
 
 	Thresholds ThresholdsConfig `json:"thresholds"`
@@ -65,6 +67,10 @@ func SplitConfig(payload map[string]any) (DynamicConfig, map[string]any, error) 
 		return DynamicConfig{}, nil, err
 	}
 
+	if err := ValidateBoostBlockPeriods(cc.BoostBlockPeriods); err != nil {
+		return DynamicConfig{}, nil, err
+	}
+
 	// TODO: proper handling of id/name
 	delete(cc.Other, "id")
 	delete(cc.Other, "name")
@@ -73,6 +79,12 @@ func SplitConfig(payload map[string]any) (DynamicConfig, map[string]any, error) 
 }
 
 func (payload DynamicConfig) Apply(lp API) error {
+	if payload.BoostBlockPeriods != nil {
+		if err := lp.SetBoostBlockPeriods(payload.BoostBlockPeriods); err != nil {
+			return err
+		}
+	}
+
 	lp.SetTitle(payload.Title)
 	lp.SetPriority(payload.Priority)
 	// limits the optimizer controls are rejected, the remaining config still applies

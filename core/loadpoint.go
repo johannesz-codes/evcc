@@ -134,6 +134,7 @@ type Loadpoint struct {
 	smartFeedInPriorityLimit *float64 // prevent charging if feed-in cost is above this value
 	batteryBoost             int      // battery boost state
 	batteryBoostLimit        int      // battery boost soc limit (0-100, 100=disabled)
+	boostBlockPeriods        []loadpoint.BoostBlockPeriod
 
 	mode                api.ChargeMode
 	alwaysCharge        api.AlwaysCharge // smart mode: charge continuously at least at min power
@@ -147,6 +148,8 @@ type Loadpoint struct {
 	phasesSwitched      time.Time        // Phase switch timestamp
 	vehicleDetectTicker *clock.Ticker
 	vehicleIdentifier   string
+
+	heatingBoostRequested bool // evcc requested heating boost in this controller run
 
 	charger          api.Charger
 	dimApplied       dimState // last applied HEMS dim decision
@@ -213,7 +216,11 @@ type Loadpoint struct {
 // NewLoadpointFromConfig creates a new loadpoint
 func NewLoadpointFromConfig(log *util.Logger, settings settings.Settings, collector *metrics.Collector, other map[string]any) (*Loadpoint, error) {
 	lp := NewLoadpoint(log, settings)
-	if err := util.DecodeOther(other, lp); err != nil {
+	cc := struct {
+		*Loadpoint        `mapstructure:",squash"`
+		BoostBlockPeriods []loadpoint.BoostBlockPeriod
+	}{Loadpoint: lp}
+	if err := util.DecodeOther(other, &cc); err != nil {
 		return lp, err
 	}
 
@@ -301,6 +308,11 @@ func NewLoadpointFromConfig(log *util.Logger, settings settings.Settings, collec
 	if lp.charger == nil {
 		return lp, errors.New("missing charger instance")
 	}
+
+	if err := lp.validateBoostBlockPeriods(cc.BoostBlockPeriods); err != nil {
+		return lp, err
+	}
+	lp.boostBlockPeriods = cc.BoostBlockPeriods
 
 	// migrate deprecated default modes; a legacy default seeds always charge once, afterwards
 	// the persisted value wins. The default itself becomes smart, disconnect no longer touches always charge
@@ -457,6 +469,17 @@ func (lp *Loadpoint) restoreSettings() {
 	}
 	if v, err := lp.settings.Int(keys.BatteryBoostLimit); err == nil {
 		lp.SetBatteryBoostLimit(int(v))
+	}
+
+	if lp.chargerHasFeature(api.Heating) && !lp.isConfigurable() {
+		var periods []loadpoint.BoostBlockPeriod
+		if err := lp.settings.Json(keys.BoostBlockPeriods, &periods); err == nil {
+			if err := loadpoint.ValidateBoostBlockPeriods(periods); err != nil {
+				lp.log.ERROR.Printf("restore boost block periods: %v", err)
+			} else {
+				lp.boostBlockPeriods = periods
+			}
+		}
 	}
 
 	var thresholds loadpoint.ThresholdsConfig
@@ -901,11 +924,18 @@ func (lp *Loadpoint) Prepare(site site.API, uiChan chan<- util.Param, pushChan c
 	lp.publish(keys.BatteryBoost, lp.batteryBoost != boostDisabled)
 	lp.publish(keys.BatteryBoostLimit, lp.batteryBoostLimit)
 
+	boostBlocked := lp.automaticBoostBlocked(lp.GetMode())
+	if lp.chargerHasFeature(api.Heating) {
+		lp.publish(keys.BoostBlockPeriods, lp.GetBoostBlockPeriods())
+		lp.publish(keys.AutomaticBoostBlocked, boostBlocked)
+	}
+
 	// read initial charger state to prevent immediately disabling charger
 	if enabled, err := lp.charger.Enabled(); err == nil {
-		if lp.enabled = enabled; enabled {
+		if lp.enabled = enabled; enabled && !boostBlocked {
 			// set defined current for use by pv mode
 			_ = lp.setLimit(lp.effectiveMinCurrent())
+			lp.heatingBoostRequested = false
 		}
 	} else {
 		lp.log.ERROR.Printf("charger enabled: %v", err)
@@ -954,7 +984,7 @@ func (lp *Loadpoint) syncCharger() error {
 		enabled = true
 
 		if shouldBeConsistent {
-			if err := lp.charger.Enable(true); err != nil { // also enable charger to correct internal state
+			if err := lp.enableCharger(true); err != nil { // also enable charger to correct internal state
 				return fmt.Errorf("charger enable: %w", err)
 			}
 
@@ -1020,7 +1050,7 @@ func (lp *Loadpoint) syncCharger() error {
 	case !enabled && !lp.phaseSwitchCompleted():
 		// some chargers (i.E. Easee in some configurations) disable themselves to be able to switch phases
 		// -> enable charger
-		if err := lp.charger.Enable(true); err != nil {
+		if err := lp.enableCharger(true); err != nil {
 			return fmt.Errorf("charger enable: %w", err)
 		}
 
@@ -1100,6 +1130,11 @@ func (lp *Loadpoint) setLimit(current float64) error {
 		return fmt.Errorf("invalid config: min current %.3gA exceeds max current %.3gA", effMinCurrent, effMaxCurrent)
 	}
 
+	// A positive current setpoint can itself request heat on modulating heaters.
+	if current >= effMinCurrent && lp.chargerHasFeature(api.Heating) {
+		lp.heatingBoostRequested = true
+	}
+
 	// set current
 	if current != lp.offeredCurrent && current >= effMinCurrent {
 		var err error
@@ -1130,7 +1165,7 @@ func (lp *Loadpoint) setLimit(current float64) error {
 
 	// set enabled/disabled
 	if enabled := current >= effMinCurrent; enabled != lp.enabled {
-		if err := lp.charger.Enable(enabled); err != nil {
+		if err := lp.enableCharger(enabled); err != nil {
 			v := lp.GetVehicle()
 			if vv, ok := api.Cap[api.Resurrector](v); enabled && ok && errors.Is(err, api.ErrAsleep) && !hasFeature(v, api.WakeUpDisabled) {
 				// https://github.com/evcc-io/evcc/issues/8254
@@ -1144,25 +1179,28 @@ func (lp *Loadpoint) setLimit(current float64) error {
 			return fmt.Errorf("charger %s: %w", status[enabled], err)
 		}
 
-		lp.setAndPublishEnabled(enabled)
-		lp.chargerSwitched = lp.clock.Now()
-
-		// ensure we always re-set current when enabling charger
-		if !enabled {
-			lp.offeredCurrent = 0
-		}
-
-		lp.bus.Publish(evChargeCurrent, current)
-
-		// start/stop vehicle wake-up timer
-		if enabled {
-			lp.startWakeUpTimer()
-		} else {
-			lp.stopWakeUpTimer()
-		}
+		lp.chargerEnableChanged(enabled, current)
 	}
 
 	return nil
+}
+
+func (lp *Loadpoint) chargerEnableChanged(enabled bool, current float64) {
+	lp.setAndPublishEnabled(enabled)
+	lp.chargerSwitched = lp.clock.Now()
+
+	// ensure we always re-set current when enabling charger
+	if !enabled {
+		lp.offeredCurrent = 0
+	}
+
+	lp.bus.Publish(evChargeCurrent, current)
+
+	if enabled {
+		lp.startWakeUpTimer()
+	} else {
+		lp.stopWakeUpTimer()
+	}
 }
 
 // connected returns the EVs connection state
@@ -1186,7 +1224,7 @@ func (lp *Loadpoint) PvChargeStarting() bool {
 	pvTimerRunning := !lp.pvTimer.IsZero() && !lp.pvTimer.Equal(elapsed)
 	lp.RUnlock()
 
-	if lp.GetMode() != api.ModeSmart || !lp.connected() || lp.chargeGoalReached(enabled) {
+	if mode := lp.GetMode(); mode != api.ModeSmart || lp.automaticBoostBlocked(mode) || !lp.connected() || lp.chargeGoalReached(enabled) {
 		return false
 	}
 
@@ -2591,8 +2629,18 @@ func (lp *Loadpoint) Update(sitePower, batteryPower float64, consumption, feedin
 		}
 	}
 
+	mode := lp.GetMode()
+	boostBlocked := lp.automaticBoostBlocked(mode)
+	if lp.chargerHasFeature(api.Heating) {
+		lp.publish(keys.AutomaticBoostBlocked, boostBlocked)
+	}
+
 	// smart cost
-	smartCostActive, smartCostNextStart := lp.checkSmartLimit(lp.GetSmartCostLimit(), consumption, true)
+	var smartCostActive bool
+	var smartCostNextStart time.Time
+	if !boostBlocked {
+		smartCostActive, smartCostNextStart = lp.checkSmartLimit(lp.GetSmartCostLimit(), consumption, true)
+	}
 	lp.publish(keys.SmartCostActive, smartCostActive)
 	lp.publish(keys.SmartCostNextStart, smartCostNextStart)
 
@@ -2651,6 +2699,19 @@ func (lp *Loadpoint) Update(sitePower, batteryPower float64, consumption, feedin
 	}
 
 NO_DIM:
+	if boostBlocked {
+		lp.resetPVTimer()
+		lp.publish(keys.MinSocNotReached, false)
+		// Only release a request made by evcc. A device can run or boost on its own.
+		if lp.heatingBoostRequested {
+			if err := lp.enableCharger(false); err != nil {
+				lp.log.ERROR.Printf("release heating boost: %v", err)
+			} else {
+				lp.chargerEnableChanged(false, 0)
+			}
+		}
+	}
+
 	// read and publish status
 	err := lp.updateChargerStatus()
 	if err != nil {
@@ -2690,13 +2751,22 @@ NO_DIM:
 	// initial update of connected state matches charger status
 	lp.publishSocAndRange()
 
+	// Observe the charger without synchronising it or running a boost strategy.
+	if boostBlocked {
+		if enabled, err := lp.charger.Enabled(); err != nil {
+			lp.log.ERROR.Printf("charger enabled: %v", err)
+		} else {
+			lp.setAndPublishEnabled(enabled)
+		}
+		return
+	}
+
 	// sync settings with charger
 	if err := lp.syncCharger(); err != nil {
 		lp.log.ERROR.Println(err)
 		return
 	}
 
-	mode := lp.GetMode()
 	lp.publish(keys.Mode, mode)
 	lp.publish(keys.OptimizerControlled, lp.optimizerControlled())
 

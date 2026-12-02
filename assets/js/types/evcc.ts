@@ -619,6 +619,18 @@ export enum TIME_FORMAT {
   H24 = "24",
 }
 
+/** A recurring local-time period that blocks automatic heating boost. */
+export interface BoostBlockPeriod {
+  /** Inclusive start in HH:MM format. */
+  start: string;
+  /** Exclusive end in HH:MM format. An earlier time ends the following day. */
+  end: string;
+  /** Weekdays on which the period starts. 0 is Sunday, 6 is Saturday. Omit for every day. */
+  weekdays?: number[];
+  /** A disabled period is saved without being applied. */
+  disabled?: boolean;
+}
+
 /** A charging location with a charger, an optional dedicated meter and an optional vehicle. */
 export interface Loadpoint {
   /** Unique loadpoint identifier used in API routes and configuration. */
@@ -627,6 +639,10 @@ export interface Loadpoint {
   alwaysCharge: ALWAYS_CHARGE;
   /** Battery boost is active. When enabled, home battery power is used for fast charging. */
   batteryBoost: boolean;
+  /** A recurring period currently prevents automatic heating boost. */
+  automaticBoostBlocked?: boolean;
+  /** Recurring periods that block automatic heating boost. Only available on heating loadpoints. */
+  boostBlockPeriods?: BoostBlockPeriod[];
   /** Charging current per phase in A. */
   chargeCurrents?: number[];
   /** Duration of the current charging session in seconds. */

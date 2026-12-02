@@ -223,6 +223,20 @@ func (mr *MockAPIMockRecorder) GetBatteryBoostLimit() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetBatteryBoostLimit", reflect.TypeOf((*MockAPI)(nil).GetBatteryBoostLimit))
 }
 
+// GetBoostBlockPeriods mocks base method.
+func (m *MockAPI) GetBoostBlockPeriods() []BoostBlockPeriod {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetBoostBlockPeriods")
+	ret0, _ := ret[0].([]BoostBlockPeriod)
+	return ret0
+}
+
+// GetBoostBlockPeriods indicates an expected call of GetBoostBlockPeriods.
+func (mr *MockAPIMockRecorder) GetBoostBlockPeriods() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetBoostBlockPeriods", reflect.TypeOf((*MockAPI)(nil).GetBoostBlockPeriods))
+}
+
 // GetChargePower mocks base method.
 func (m *MockAPI) GetChargePower() float64 {
 	m.ctrl.T.Helper()
@@ -945,6 +959,20 @@ func (m *MockAPI) SetBatteryBoostLimit(arg0 int) {
 func (mr *MockAPIMockRecorder) SetBatteryBoostLimit(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetBatteryBoostLimit", reflect.TypeOf((*MockAPI)(nil).SetBatteryBoostLimit), arg0)
+}
+
+// SetBoostBlockPeriods mocks base method.
+func (m *MockAPI) SetBoostBlockPeriods(arg0 []BoostBlockPeriod) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetBoostBlockPeriods", arg0)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetBoostBlockPeriods indicates an expected call of SetBoostBlockPeriods.
+func (mr *MockAPIMockRecorder) SetBoostBlockPeriods(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetBoostBlockPeriods", reflect.TypeOf((*MockAPI)(nil).SetBoostBlockPeriods), arg0)
 }
 
 // SetChargerRef mocks base method.

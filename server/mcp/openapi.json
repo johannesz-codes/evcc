@@ -569,6 +569,52 @@
         }
       }
     },
+    "/loadpoints/{id}/boostblockperiods": {
+      "post": {
+        "operationId": "setLoadpointBoostBlockPeriods",
+        "summary": "Update automatic heating boost block periods",
+        "description": "Replaces all recurring periods for a heating loadpoint. Send an empty array to remove all periods. The periods follow the server's local clock. Manual boost remains available.",
+        "tags": [
+          "loadpoints"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BoostBlockPeriod"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated periods.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BoostBlockPeriod"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid periods or the loadpoint does not support heating."
+          }
+        }
+      }
+    },
     "/loadpoints/{id}/disable/delay/{delay}": {
       "post": {
         "operationId": "setLoadpointDisableDelay",
@@ -3617,6 +3663,35 @@
           "once"
         ]
       },
+      "BoostBlockPeriod": {
+        "description": "A recurring local-time period that blocks automatic heating boost.",
+        "type": "object",
+        "properties": {
+          "start": {
+            "description": "Inclusive start in HH:MM format.",
+            "type": "string"
+          },
+          "end": {
+            "description": "Exclusive end in HH:MM format. An earlier time ends the following day.",
+            "type": "string"
+          },
+          "weekdays": {
+            "description": "Weekdays on which the period starts. 0 is Sunday, 6 is Saturday. Omit for every day.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "disabled": {
+            "description": "A disabled period is saved without being applied.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
       "ChargeMode": {
         "description": "Charging mode.",
         "type": "string",
@@ -3888,6 +3963,17 @@
           "batteryBoost": {
             "description": "Battery boost is active. When enabled, home battery power is used for fast charging.",
             "type": "boolean"
+          },
+          "automaticBoostBlocked": {
+            "description": "A recurring period currently prevents automatic heating boost.",
+            "type": "boolean"
+          },
+          "boostBlockPeriods": {
+            "description": "Recurring periods that block automatic heating boost. Only available on heating loadpoints.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoostBlockPeriod"
+            }
           },
           "chargeCurrents": {
             "description": "Charging current per phase in A.",

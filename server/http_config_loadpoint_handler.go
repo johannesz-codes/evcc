@@ -52,6 +52,7 @@ func getLoadpointDynamicConfig(lp loadpoint.API) loadpoint.DynamicConfig {
 		LimitEnergy:              lp.GetLimitEnergy(),
 		LimitSoc:                 lp.GetLimitSoc(),
 		MinSoc:                   lp.GetMinSoc(),
+		BoostBlockPeriods:        lp.GetBoostBlockPeriods(),
 	}
 }
 

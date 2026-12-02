@@ -160,7 +160,7 @@ func (site *Site) requiredBatteryMode(batteryGridChargeActive, batteryGridDischa
 // smart cost limit, which is what keeps such a loadpoint running at cheap prices.
 func (site *Site) unmodelledCharging(rate api.Rate) bool {
 	for _, lp := range site.activeLoadpoints() {
-		if lp.optimizerControlled() || lp.fixedDemandModelled() {
+		if lp.automaticBoostBlocked(lp.GetMode()) || lp.optimizerControlled() || lp.fixedDemandModelled() {
 			continue
 		}
 
@@ -367,6 +367,9 @@ func (site *Site) dischargeControlActive(rate api.Rate) bool {
 	}
 
 	for _, lp := range site.activeLoadpoints() {
+		if lp.automaticBoostBlocked(lp.GetMode()) {
+			continue
+		}
 		smartCostActive := site.smartCostActive(lp, rate)
 		if lp.GetStatus() == api.StatusC && (smartCostActive || lp.IsFastChargingActive()) {
 			return true
@@ -380,7 +383,7 @@ func (site *Site) dischargeControlActive(rate api.Rate) bool {
 // regardless of the batteryDischargeControl opt-in
 func (site *Site) evFastChargingActive() bool {
 	for _, lp := range site.activeLoadpoints() {
-		if lp.GetStatus() == api.StatusC && lp.IsFastChargingActive() {
+		if lp.GetStatus() == api.StatusC && !lp.automaticBoostBlocked(lp.GetMode()) && lp.IsFastChargingActive() {
 			return true
 		}
 	}

@@ -356,6 +356,34 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/IntegerResult"
+  /loadpoints/{id}/boostblockperiods:
+    post:
+      operationId: setLoadpointBoostBlockPeriods
+      summary: Update automatic heating boost block periods
+      description: Replaces all recurring periods for a heating loadpoint. Send an empty array to remove all periods. The periods follow the server's local clock. Manual boost remains available.
+      tags:
+        - loadpoints
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "./openapi.state.yaml#/components/schemas/BoostBlockPeriod"
+      responses:
+        "200":
+          description: The updated periods.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "./openapi.state.yaml#/components/schemas/BoostBlockPeriod"
+        "400":
+          description: Invalid periods or the loadpoint does not support heating.
   /loadpoints/{id}/disable/delay/{delay}:
     post:
       operationId: setLoadpointDisableDelay

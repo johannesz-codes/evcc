@@ -216,6 +216,38 @@
           "mode": {
             "$ref": "#/definitions/mode"
           },
+          "boostBlockPeriods": {
+            "type": "array",
+            "description": "Recurring periods that pause automatic boost requests for a heating loadpoint. Uses the server's local clock.",
+            "items": {
+              "type": "object",
+              "required": ["start", "end"],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                  "description": "Inclusive start time. Start and end must differ."
+                },
+                "end": {
+                  "type": "string",
+                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                  "description": "Exclusive end time. An earlier time ends the following day."
+                },
+                "weekdays": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "integer", "minimum": 0, "maximum": 6 },
+                  "description": "Days on which the period starts, from Sunday (0) to Saturday (6). Omit for every day."
+                },
+                "disabled": {
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            }
+          },
           "charger": {
             "type": "string"
           },
